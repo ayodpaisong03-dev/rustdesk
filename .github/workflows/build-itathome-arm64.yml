@@ -28,21 +28,35 @@ jobs:
 
   build-RustDeskTempTopMostWindow:
     uses: ./.github/workflows/third-party-RustDeskTempTopMostWindow.yml
-    with:
-      upload-artifact: true
-      target: windows-11-arm
-      configuration: Release
-      platform: ARM64
-      target_version: Windows10
-
-  build-for-windows-flutter:
-    name: aarch64-pc-windows-msvc
-    needs: [build-RustDeskTempTopMostWindow, generate-bridge]
-    runs-on: windows-11-arm
     strategy:
       fail-fast: false
       matrix:
         job:
+          - { target: windows-2022, platform: x64 }
+          - { target: windows-11-arm, platform: ARM64 }
+    with:
+      upload-artifact: true
+      target: ${{ matrix.job.target }}
+      configuration: Release
+      platform: ${{ matrix.job.platform }}
+      target_version: Windows10
+
+  build-for-windows-flutter:
+    name: ${{ matrix.job.target }}
+    needs: [build-RustDeskTempTopMostWindow, generate-bridge]
+    runs-on: ${{ matrix.job.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        job:
+          - {
+              target: x86_64-pc-windows-msvc,
+              os: windows-2022,
+              arch: x86_64,
+              flutter-arch: x64,
+              vcpkg-triplet: x64-windows-static,
+              build-args: "--vram",
+            }
           - {
               target: aarch64-pc-windows-msvc,
               os: windows-11-arm,
@@ -69,6 +83,7 @@ jobs:
             sed -i 's|pub const RS_PUB_KEY: &str = ".*";|pub const RS_PUB_KEY: \&str = "TWO84QwOv1d3jL7NPLYAZOV4NPzcif02SNiKoYwNN8Y=";|g' libs/hbb_common/src/config.rs
             sed -i 's/pub const RENDEZVOUS_PORT: i32 = 21116;/pub const RENDEZVOUS_PORT: i32 = 31116;/g' libs/hbb_common/src/config.rs
             sed -i 's/pub const RELAY_PORT: i32 = 21117;/pub const RELAY_PORT: i32 = 31117;/g' libs/hbb_common/src/config.rs
+            sed -i 's/Self::get_auto_password_with_chars(length, CHARS)/Self::get_auto_password_with_chars(length, NUM_CHARS)/g' libs/hbb_common/src/config.rs
           fi
           sed -i 's/VALUE "FileDescription", "RustDesk Remote Desktop"/VALUE "FileDescription", "Remote-IT-HOME"/g' flutter/windows/runner/Runner.rc
           sed -i 's/VALUE "ProductName", "RustDesk"/VALUE "ProductName", "Remote-IT-HOME"/g' flutter/windows/runner/Runner.rc
@@ -387,7 +402,7 @@ jobs:
       - name: Rename and Upload Remote-IT@HOME ARM64 Setup
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
-          name: Remote-IT@HOME-arm64-setup
-          path: ./SignOutput/rustdesk-${{ env.VERSION }}-aarch64.exe
+          name: Remote-IT-HOME-${{ matrix.job.flutter-arch }}-setup
+          path: ./SignOutput/rustdesk-${{ env.VERSION }}-${{ matrix.job.arch }}.exe
           if-no-files-found: error
 
