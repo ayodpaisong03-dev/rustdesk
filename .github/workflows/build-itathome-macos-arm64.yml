@@ -21,7 +21,7 @@ jobs:
 
   build-for-macOS:
     name: aarch64-apple-darwin
-    runs-on: macos-26
+    runs-on: macos-15
     needs: [generate-bridge]
     strategy:
       fail-fast: false
@@ -29,7 +29,7 @@ jobs:
         job:
           - {
               target: aarch64-apple-darwin,
-              os: macos-26,
+              os: macos-15,
               extra-build-args: "--screencapturekit",
               extra-cargo-features: ",screencapturekit",
               arch: aarch64,
