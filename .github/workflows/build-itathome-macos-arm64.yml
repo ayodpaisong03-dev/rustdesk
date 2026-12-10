@@ -1,4 +1,4 @@
-name: Build Remote-IT-HOME (macOS ARM64)
+name: Build remotekub (macOS ARM64)
 
 on:
   workflow_dispatch:
@@ -50,7 +50,7 @@ jobs:
           persist-credentials: false
           submodules: recursive
 
-      - name: Patch Remote-IT-HOME branding, server config, and 6-digit password
+      - name: Patch remotekub branding, server config, and 6-digit password
         shell: bash
         run: |
           python3 - <<'EOPY'
@@ -59,7 +59,7 @@ jobs:
           cfg = Path("libs/hbb_common/src/config.rs")
           if cfg.exists():
               t = cfg.read_text()
-              t = t.replace('"RustDesk"', '"Remote-IT-HOME"')
+              t = t.replace('"RustDesk"', '"remotekub"')
               t = t.replace('pub const RENDEZVOUS_SERVERS: &[&str] = &["rs-ny.rustdesk.com"];', 'pub const RENDEZVOUS_SERVERS: &[&str] = &["remote.itathome.org:31116"];')
               t = t.replace('pub const RS_PUB_KEY: &str = "OeVuKk5nlHiXp+APNn0Y3pC1Iwpwn44JGqrQCsWqmBw=";', 'pub const RS_PUB_KEY: &str = "TWO84QwOv1d3jL7NPLYAZOV4NPzcif02SNiKoYwNN8Y=";')
               t = t.replace('pub const RENDEZVOUS_PORT: i32 = 21116;', 'pub const RENDEZVOUS_PORT: i32 = 31116;')
@@ -68,7 +68,7 @@ jobs:
               cfg.write_text(t)
 
           tb = Path("flutter/lib/desktop/widgets/tabbar_widget.dart")
-          tb.write_text(tb.read_text().replace('"RustDesk",', '"Remote-IT-HOME",').replace('offstage: !showLogo,', 'offstage: true,'))
+          tb.write_text(tb.read_text().replace('"RustDesk",', '"remotekub",').replace('offstage: !showLogo,', 'offstage: true,'))
 
           cm = Path("flutter/lib/common.dart")
           cm.write_text(cm.read_text().replace('translate("powered_by_me"),', '"Powered By IT@HOME",').replace("launchUrl(Uri.parse('https://rustdesk.com'));", "// disabled"))
@@ -282,6 +282,6 @@ jobs:
         if: env.UPLOAD_ARTIFACT == 'true'
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
-          name: Remote-IT-HOME-macos-arm64-dmg
+          name: remotekub-macos-arm64-dmg
           path: rustdesk-${{ env.VERSION }}-${{ matrix.job.arch }}.dmg # can not upload the directory directly or tar.gz, which destroy the link structure, causing the codesign failed
 

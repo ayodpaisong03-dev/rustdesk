@@ -33,6 +33,7 @@ jobs:
       matrix:
         job:
           - { target: windows-2022, platform: x64 }
+          - { target: windows-11-arm, platform: ARM64 }
     with:
       upload-artifact: true
       target: ${{ matrix.job.target }}
@@ -56,6 +57,14 @@ jobs:
               vcpkg-triplet: x64-windows-static,
               build-args: "--vram",
             }
+          - {
+              target: aarch64-pc-windows-msvc,
+              os: windows-11-arm,
+              arch: aarch64,
+              flutter-arch: arm64,
+              vcpkg-triplet: arm64-windows-static,
+              build-args: "",
+            }
 
     steps:
       - name: Checkout source code
@@ -64,26 +73,26 @@ jobs:
           persist-credentials: false
           submodules: recursive
 
-      - name: Patch Remote-IT-HOME branding and server config
+      - name: Patch remotekub branding and server config
         shell: bash
         run: |
           cp res/icon.ico res/tray-icon.ico
           cp res/icon.ico flutter/windows/runner/resources/app_icon.ico
           if [ -f libs/hbb_common/src/config.rs ]; then
-            sed -i 's/"RustDesk"/"Remote-IT-HOME"/g' libs/hbb_common/src/config.rs
+            sed -i 's/"RustDesk"/"remotekub"/g' libs/hbb_common/src/config.rs
             sed -i 's/pub const RENDEZVOUS_SERVERS: &\[&str\] = &\[.*\];/pub const RENDEZVOUS_SERVERS: \&[\&str] = \&["remote.itathome.org:31116"];/g' libs/hbb_common/src/config.rs
             sed -i 's|pub const RS_PUB_KEY: &str = ".*";|pub const RS_PUB_KEY: \&str = "TWO84QwOv1d3jL7NPLYAZOV4NPzcif02SNiKoYwNN8Y=";|g' libs/hbb_common/src/config.rs
             sed -i 's/pub const RENDEZVOUS_PORT: i32 = 21116;/pub const RENDEZVOUS_PORT: i32 = 31116;/g' libs/hbb_common/src/config.rs
             sed -i 's/pub const RELAY_PORT: i32 = 21117;/pub const RELAY_PORT: i32 = 31117;/g' libs/hbb_common/src/config.rs
             sed -i 's/Self::get_auto_password_with_chars(length, CHARS)/Self::get_auto_password_with_chars(length, NUM_CHARS)/g' libs/hbb_common/src/config.rs
           fi
-          sed -i 's/VALUE "FileDescription", "RustDesk Remote Desktop"/VALUE "FileDescription", "Remote-IT-HOME"/g' flutter/windows/runner/Runner.rc
-          sed -i 's/VALUE "ProductName", "RustDesk"/VALUE "ProductName", "Remote-IT-HOME"/g' flutter/windows/runner/Runner.rc
-          sed -i 's/L"RustDesk"/L"Remote-IT-HOME"/g' flutter/windows/runner/main.cpp
-          sed -i 's/description = "RustDesk Remote Desktop"/description = "Remote-IT-HOME"/g' libs/portable/Cargo.toml
-          sed -i 's/ProductName = "RustDesk"/ProductName = "Remote-IT-HOME"/g' libs/portable/Cargo.toml
-          sed -i 's/FileDescription = "RustDesk Remote Desktop"/FileDescription = "Remote-IT-HOME"/g' libs/portable/Cargo.toml
-          sed -i 's/"RustDesk",/"Remote-IT-HOME",/g' flutter/lib/desktop/widgets/tabbar_widget.dart
+          sed -i 's/VALUE "FileDescription", "RustDesk Remote Desktop"/VALUE "FileDescription", "remotekub"/g' flutter/windows/runner/Runner.rc
+          sed -i 's/VALUE "ProductName", "RustDesk"/VALUE "ProductName", "remotekub"/g' flutter/windows/runner/Runner.rc
+          sed -i 's/L"RustDesk"/L"remotekub"/g' flutter/windows/runner/main.cpp
+          sed -i 's/description = "RustDesk Remote Desktop"/description = "remotekub"/g' libs/portable/Cargo.toml
+          sed -i 's/ProductName = "RustDesk"/ProductName = "remotekub"/g' libs/portable/Cargo.toml
+          sed -i 's/FileDescription = "RustDesk Remote Desktop"/FileDescription = "remotekub"/g' libs/portable/Cargo.toml
+          sed -i 's/"RustDesk",/"remotekub",/g' flutter/lib/desktop/widgets/tabbar_widget.dart
           sed -i 's/offstage: !showLogo,/offstage: true,/g' flutter/lib/desktop/widgets/tabbar_widget.dart
           sed -i 's/translate("powered_by_me"),/"Powered By IT@HOME",/g' flutter/lib/common.dart
           sed -i "s|launchUrl(Uri.parse('https://rustdesk.com'));|// disabled|g" flutter/lib/common.dart
@@ -381,11 +390,11 @@ jobs:
         shell: bash
         if: env.UPLOAD_ARTIFACT == 'true'
         run: |
-          mv ./rustdesk/rustdesk.exe ./rustdesk/Remote-IT-HOME.exe
+          mv ./rustdesk/rustdesk.exe ./rustdesk/remotekub.exe
           sed -i '/dpiAware/d' res/manifest.xml
           pushd ./libs/portable
           pip3 install -r requirements.txt
-          python3 ./generate.py -f ../../rustdesk/ -o . -e ../../rustdesk/Remote-IT-HOME.exe
+          python3 ./generate.py -f ../../rustdesk/ -o . -e ../../rustdesk/remotekub.exe
           popd
           mkdir -p ./SignOutput
           mv ./target/release/rustdesk-portable-packer.exe ./SignOutput/rustdesk-${{ env.VERSION }}-${{ matrix.job.arch }}.exe
@@ -394,7 +403,7 @@ jobs:
       - name: Rename and Upload Remote-IT@HOME ARM64 Setup
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
-          name: Remote-IT-HOME-${{ matrix.job.flutter-arch }}-setup
+          name: remotekub-${{ matrix.job.flutter-arch }}-setup
           path: ./SignOutput/rustdesk-${{ env.VERSION }}-${{ matrix.job.arch }}.exe
           if-no-files-found: error
 
