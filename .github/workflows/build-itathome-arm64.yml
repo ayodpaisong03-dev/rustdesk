@@ -84,7 +84,8 @@ jobs:
             sed -i 's|pub const RS_PUB_KEY: &str = ".*";|pub const RS_PUB_KEY: \&str = "TWO84QwOv1d3jL7NPLYAZOV4NPzcif02SNiKoYwNN8Y=";|g' libs/hbb_common/src/config.rs
             sed -i 's/pub const RENDEZVOUS_PORT: i32 = 21116;/pub const RENDEZVOUS_PORT: i32 = 31116;/g' libs/hbb_common/src/config.rs
             sed -i 's/pub const RELAY_PORT: i32 = 21117;/pub const RELAY_PORT: i32 = 31117;/g' libs/hbb_common/src/config.rs
-            sed -i 's/Self::get_auto_password_with_chars(length, CHARS)/Self::get_auto_password_with_chars(length, NUM_CHARS)/g' libs/hbb_common/src/config.rs
+            sed -i 's/Self::get_auto_password_with_chars(length, CHARS)/Self::get_auto_password_with_chars(4, NUM_CHARS)/g' libs/hbb_common/src/config.rs
+            python3 -c 'from pathlib import Path; p=Path("libs/hbb_common/src/config.rs"); t=p.read_text(); p.write_text(t.replace("is_some_hard_opton(\"disable-installation\")", "true"))'
           fi
           sed -i 's/VALUE "FileDescription", "RustDesk Remote Desktop"/VALUE "FileDescription", "remotekub"/g' flutter/windows/runner/Runner.rc
           sed -i 's/VALUE "ProductName", "RustDesk"/VALUE "ProductName", "remotekub"/g' flutter/windows/runner/Runner.rc
@@ -403,7 +404,7 @@ jobs:
       - name: Rename and Upload Remote-IT@HOME ARM64 Setup
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
-          name: remotekub-${{ matrix.job.flutter-arch }}-setup
+          name: remotekub-quicksupport-${{ matrix.job.flutter-arch }}
           path: ./SignOutput/rustdesk-${{ env.VERSION }}-${{ matrix.job.arch }}.exe
           if-no-files-found: error
 
