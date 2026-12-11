@@ -54,6 +54,7 @@ jobs:
         shell: bash
         run: |
           python3 - <<'EOPY'
+          import subprocess
           from pathlib import Path
 
           cfg = Path("libs/hbb_common/src/config.rs")
@@ -71,7 +72,23 @@ jobs:
           tb.write_text(tb.read_text().replace('"RustDesk",', '"remotekub",').replace('offstage: !showLogo,', 'offstage: true,'))
 
           cm = Path("flutter/lib/common.dart")
-          cm.write_text(cm.read_text().replace('translate("powered_by_me"),', '"Powered By IT@HOME",').replace("launchUrl(Uri.parse('https://rustdesk.com'));", "// disabled"))
+          cm.write_text(cm.read_text().replace('translate("powered_by_me"),', '"Powered By IT@HOME",').replace("https://rustdesk.com", "https://itathome.net"))
+
+          cp = Path("flutter/lib/desktop/pages/connection_page.dart")
+          ct = cp.read_text()
+          old_off = "offstage: !(!_svcStopped.value &&\n                stateGlobal.svcStatus.value == SvcStatus.ready &&\n                _svcIsUsingPublicServer.value),"
+          assert old_off in ct, "setupServerWidget offstage not found"
+          cp.write_text(ct.replace(old_off, "offstage: true,", 1))
+
+          iconset = Path("flutter/macos/Runner/Assets.xcassets/AppIcon.appiconset")
+          size_map = {
+              "app_icon_16.png": 16, "app_icon_32.png": 32, "app_icon_64.png": 64,
+              "app_icon_128.png": 128, "app_icon_256.png": 256, "app_icon_512.png": 512, "app_icon_1024.png": 1024
+          }
+          for name, sz in size_map.items():
+              p_ico = iconset / name
+              if p_ico.exists():
+                  subprocess.run(["sips", "-z", str(sz), str(sz), "res/icon.png", "--out", str(p_ico)], check=True)
           EOPY
 
       - name: Import the codesign cert
@@ -276,12 +293,13 @@ jobs:
           CREATE_DMG="$(command -v create-dmg)"
           CREATE_DMG="$(readlink -f "$CREATE_DMG")"
           sed -i -e 's/MAXIMUM_UNMOUNTING_ATTEMPTS=3/MAXIMUM_UNMOUNTING_ATTEMPTS=7/' "$CREATE_DMG"
-          create-dmg --icon "RustDesk.app" 200 190 --hide-extension "RustDesk.app" --window-size 800 400 --app-drop-link 600 185 rustdesk-${{ env.VERSION }}-${{ matrix.job.arch }}.dmg ./flutter/build/macos/Build/Products/Release/RustDesk.app
+          codesign --force --deep --sign - ./flutter/build/macos/Build/Products/Release/RustDesk.app
+          create-dmg --icon "RustDesk.app" 200 190 --hide-extension "RustDesk.app" --window-size 800 400 --app-drop-link 600 185 remotekub-${{ env.VERSION }}-${{ matrix.job.arch }}.dmg ./flutter/build/macos/Build/Products/Release/RustDesk.app
 
       - name: Upload unsigned macOS app
         if: env.UPLOAD_ARTIFACT == 'true'
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
           name: remotekub-macos-arm64-dmg
-          path: rustdesk-${{ env.VERSION }}-${{ matrix.job.arch }}.dmg # can not upload the directory directly or tar.gz, which destroy the link structure, causing the codesign failed
+          path: remotekub-${{ env.VERSION }}-${{ matrix.job.arch }}.dmg # can not upload the directory directly or tar.gz, which destroy the link structure, causing the codesign failed
 

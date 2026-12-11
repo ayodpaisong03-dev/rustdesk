@@ -2,6 +2,15 @@ name: Build Remote-IT@HOME (Windows ARM64)
 
 on:
   workflow_dispatch:
+    inputs:
+      mode:
+        description: "Build mode: installer (6-digit) or quicksupport (4-digit, no install)"
+        required: true
+        default: "installer"
+        type: choice
+        options:
+          - installer
+          - quicksupport
 
 env:
   RUST_VERSION: "1.75"
@@ -73,30 +82,51 @@ jobs:
           persist-credentials: false
           submodules: recursive
 
-      - name: Patch remotekub branding and server config
+      - name: Patch remotekub branding, server config, and mode
         shell: bash
         run: |
           cp res/icon.ico res/tray-icon.ico
           cp res/icon.ico flutter/windows/runner/resources/app_icon.ico
-          if [ -f libs/hbb_common/src/config.rs ]; then
-            sed -i 's/"RustDesk"/"remotekub"/g' libs/hbb_common/src/config.rs
-            sed -i 's/pub const RENDEZVOUS_SERVERS: &\[&str\] = &\[.*\];/pub const RENDEZVOUS_SERVERS: \&[\&str] = \&["remote.itathome.org:31116"];/g' libs/hbb_common/src/config.rs
-            sed -i 's|pub const RS_PUB_KEY: &str = ".*";|pub const RS_PUB_KEY: \&str = "TWO84QwOv1d3jL7NPLYAZOV4NPzcif02SNiKoYwNN8Y=";|g' libs/hbb_common/src/config.rs
-            sed -i 's/pub const RENDEZVOUS_PORT: i32 = 21116;/pub const RENDEZVOUS_PORT: i32 = 31116;/g' libs/hbb_common/src/config.rs
-            sed -i 's/pub const RELAY_PORT: i32 = 21117;/pub const RELAY_PORT: i32 = 31117;/g' libs/hbb_common/src/config.rs
-            sed -i 's/Self::get_auto_password_with_chars(length, CHARS)/Self::get_auto_password_with_chars(4, NUM_CHARS)/g' libs/hbb_common/src/config.rs
-            python3 -c 'from pathlib import Path; p=Path("libs/hbb_common/src/config.rs"); t=p.read_text(); p.write_text(t.replace("is_some_hard_opton(\"disable-installation\")", "true"))'
-          fi
-          sed -i 's/VALUE "FileDescription", "RustDesk Remote Desktop"/VALUE "FileDescription", "remotekub"/g' flutter/windows/runner/Runner.rc
-          sed -i 's/VALUE "ProductName", "RustDesk"/VALUE "ProductName", "remotekub"/g' flutter/windows/runner/Runner.rc
-          sed -i 's/L"RustDesk"/L"remotekub"/g' flutter/windows/runner/main.cpp
-          sed -i 's/description = "RustDesk Remote Desktop"/description = "remotekub"/g' libs/portable/Cargo.toml
-          sed -i 's/ProductName = "RustDesk"/ProductName = "remotekub"/g' libs/portable/Cargo.toml
-          sed -i 's/FileDescription = "RustDesk Remote Desktop"/FileDescription = "remotekub"/g' libs/portable/Cargo.toml
-          sed -i 's/"RustDesk",/"remotekub",/g' flutter/lib/desktop/widgets/tabbar_widget.dart
-          sed -i 's/offstage: !showLogo,/offstage: true,/g' flutter/lib/desktop/widgets/tabbar_widget.dart
-          sed -i 's/translate("powered_by_me"),/"Powered By IT@HOME",/g' flutter/lib/common.dart
-          sed -i "s|launchUrl(Uri.parse('https://rustdesk.com'));|// disabled|g" flutter/lib/common.dart
+          python3 - <<'EOPY'
+          from pathlib import Path
+
+          mode = "${{ inputs.mode || 'installer' }}"
+          cfg = Path("libs/hbb_common/src/config.rs")
+          if cfg.exists():
+              t = cfg.read_text()
+              t = t.replace('"RustDesk"', '"remotekub"')
+              t = t.replace('pub const RENDEZVOUS_SERVERS: &[&str] = &["rs-ny.rustdesk.com"];', 'pub const RENDEZVOUS_SERVERS: &[&str] = &["remote.itathome.org:31116"];')
+              t = t.replace('pub const RS_PUB_KEY: &str = "OeVuKk5nlHiXp+APNn0Y3pC1Iwpwn44JGqrQCsWqmBw=";', 'pub const RS_PUB_KEY: &str = "TWO84QwOv1d3jL7NPLYAZOV4NPzcif02SNiKoYwNN8Y=";')
+              t = t.replace('pub const RENDEZVOUS_PORT: i32 = 21116;', 'pub const RENDEZVOUS_PORT: i32 = 31116;')
+              t = t.replace('pub const RELAY_PORT: i32 = 21117;', 'pub const RELAY_PORT: i32 = 31117;')
+              if mode == "quicksupport":
+                  t = t.replace('Self::get_auto_password_with_chars(length, CHARS)', 'Self::get_auto_password_with_chars(4, NUM_CHARS)')
+                  t = t.replace('is_some_hard_opton("disable-installation")', 'true')
+              else:
+                  t = t.replace('Self::get_auto_password_with_chars(length, CHARS)', 'Self::get_auto_password_with_chars(length, NUM_CHARS)')
+              cfg.write_text(t)
+
+          rc = Path("flutter/windows/runner/Runner.rc")
+          rc.write_text(rc.read_text().replace('VALUE "FileDescription", "RustDesk Remote Desktop"', 'VALUE "FileDescription", "remotekub"').replace('VALUE "ProductName", "RustDesk"', 'VALUE "ProductName", "remotekub"'))
+
+          mc = Path("flutter/windows/runner/main.cpp")
+          mc.write_text(mc.read_text().replace('L"RustDesk"', 'L"remotekub"'))
+
+          pc = Path("libs/portable/Cargo.toml")
+          pc.write_text(pc.read_text().replace('description = "RustDesk Remote Desktop"', 'description = "remotekub"').replace('ProductName = "RustDesk"', 'ProductName = "remotekub"').replace('FileDescription = "RustDesk Remote Desktop"', 'FileDescription = "remotekub"'))
+
+          tb = Path("flutter/lib/desktop/widgets/tabbar_widget.dart")
+          tb.write_text(tb.read_text().replace('"RustDesk",', '"remotekub",').replace('offstage: !showLogo,', 'offstage: true,'))
+
+          cm = Path("flutter/lib/common.dart")
+          cm.write_text(cm.read_text().replace('translate("powered_by_me"),', '"Powered By IT@HOME",').replace("https://rustdesk.com", "https://itathome.net"))
+
+          cp = Path("flutter/lib/desktop/pages/connection_page.dart")
+          ct = cp.read_text()
+          old_off = "offstage: !(!_svcStopped.value &&\n                stateGlobal.svcStatus.value == SvcStatus.ready &&\n                _svcIsUsingPublicServer.value),"
+          assert old_off in ct, "setupServerWidget offstage not found"
+          cp.write_text(ct.replace(old_off, "offstage: true,", 1))
+          EOPY
 
       - name: Restore bridge files
         uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
@@ -398,13 +428,13 @@ jobs:
           python3 ./generate.py -f ../../rustdesk/ -o . -e ../../rustdesk/remotekub.exe
           popd
           mkdir -p ./SignOutput
-          mv ./target/release/rustdesk-portable-packer.exe ./SignOutput/rustdesk-${{ env.VERSION }}-${{ matrix.job.arch }}.exe
+          mv ./target/release/rustdesk-portable-packer.exe ./SignOutput/remotekub-${{ env.VERSION }}-${{ matrix.job.arch }}.exe
 
 
       - name: Rename and Upload Remote-IT@HOME ARM64 Setup
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
-          name: remotekub-quicksupport-${{ matrix.job.flutter-arch }}
-          path: ./SignOutput/rustdesk-${{ env.VERSION }}-${{ matrix.job.arch }}.exe
+          name: remotekub-${{ inputs.mode || 'installer' }}-${{ matrix.job.flutter-arch }}
+          path: ./SignOutput/remotekub-${{ env.VERSION }}-${{ matrix.job.arch }}.exe
           if-no-files-found: error
 
