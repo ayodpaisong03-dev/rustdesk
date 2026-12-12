@@ -41,6 +41,7 @@ jobs:
       fail-fast: false
       matrix:
         job:
+          - { target: windows-2022, platform: x64 }
           - { target: windows-11-arm, platform: ARM64 }
     with:
       upload-artifact: true
@@ -57,6 +58,14 @@ jobs:
       fail-fast: false
       matrix:
         job:
+          - {
+              target: x86_64-pc-windows-msvc,
+              os: windows-2022,
+              arch: x86_64,
+              flutter-arch: x64,
+              vcpkg-triplet: x64-windows-static,
+              build-args: "--vram",
+            }
           - {
               target: aarch64-pc-windows-msvc,
               os: windows-11-arm,
@@ -91,8 +100,9 @@ jobs:
               t = t.replace('pub const RENDEZVOUS_PORT: i32 = 21116;', 'pub const RENDEZVOUS_PORT: i32 = 31116;')
               t = t.replace('pub const RELAY_PORT: i32 = 21117;', 'pub const RELAY_PORT: i32 = 31117;')
               if mode == "quicksupport":
-                  t = t.replace('Self::get_auto_password_with_chars(length, CHARS)', 'Self::get_auto_password_with_chars(4, NUM_CHARS)')
+                  t = t.replace('Self::get_auto_password_with_chars(length, CHARS)', 'Self::get_auto_password_with_chars(length, NUM_CHARS)')
                   t = t.replace('is_some_hard_opton("disable-installation")', 'true')
+                  t = t.replace('.map_or(false, |x| x == ("incoming"))', '.map_or(true, |x| x == ("incoming"))')
               else:
                   t = t.replace('Self::get_auto_password_with_chars(length, CHARS)', 'Self::get_auto_password_with_chars(length, NUM_CHARS)')
               cfg.write_text(t)
