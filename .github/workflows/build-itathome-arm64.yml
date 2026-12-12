@@ -42,6 +42,7 @@ jobs:
       matrix:
         job:
           - { target: windows-2022, platform: x64 }
+          - { target: windows-11-arm, platform: ARM64 }
     with:
       upload-artifact: true
       target: ${{ matrix.job.target }}
@@ -64,6 +65,14 @@ jobs:
               flutter-arch: x64,
               vcpkg-triplet: x64-windows-static,
               build-args: "--vram",
+            }
+          - {
+              target: aarch64-pc-windows-msvc,
+              os: windows-11-arm,
+              arch: aarch64,
+              flutter-arch: arm64,
+              vcpkg-triplet: arm64-windows-static,
+              build-args: "",
             }
 
     steps:
@@ -102,7 +111,14 @@ jobs:
           rc.write_text(rc.read_text().replace('VALUE "FileDescription", "RustDesk Remote Desktop"', 'VALUE "FileDescription", "remotekub"').replace('VALUE "ProductName", "RustDesk"', 'VALUE "ProductName", "remotekub"'))
 
           mc = Path("flutter/windows/runner/main.cpp")
-          mc.write_text(mc.read_text().replace('L"RustDesk"', 'L"remotekub"'))
+          mc.write_text(mc.read_text().replace('L"RustDesk"', 'L"remotekub-qs"' if mode == "quicksupport" else 'L"remotekub"'))
+
+          if mode == "quicksupport":
+              wr = Path("src/platform/windows.rs")
+              wt = wr.read_text()
+              wt = wt.replace('pub fn is_installed() -> bool {', 'pub fn is_installed() -> bool {\n    if true { return false; }', 1)
+              wt = wt.replace('pub fn is_installed_daemon() -> bool {', 'pub fn is_installed_daemon() -> bool {\n    if true { return false; }', 1)
+              wr.write_text(wt)
 
           pc = Path("libs/portable/Cargo.toml")
           pc.write_text(pc.read_text().replace('description = "RustDesk Remote Desktop"', 'description = "remotekub"').replace('ProductName = "RustDesk"', 'ProductName = "remotekub"').replace('FileDescription = "RustDesk Remote Desktop"', 'FileDescription = "remotekub"'))
