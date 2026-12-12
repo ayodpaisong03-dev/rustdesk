@@ -42,7 +42,6 @@ jobs:
       matrix:
         job:
           - { target: windows-2022, platform: x64 }
-          - { target: windows-11-arm, platform: ARM64 }
     with:
       upload-artifact: true
       target: ${{ matrix.job.target }}
@@ -65,14 +64,6 @@ jobs:
               flutter-arch: x64,
               vcpkg-triplet: x64-windows-static,
               build-args: "--vram",
-            }
-          - {
-              target: aarch64-pc-windows-msvc,
-              os: windows-11-arm,
-              arch: aarch64,
-              flutter-arch: arm64,
-              vcpkg-triplet: arm64-windows-static,
-              build-args: "",
             }
 
     steps:
@@ -202,6 +193,15 @@ jobs:
       - name: Replace engine with rustdesk custom flutter engine
         if: ${{ matrix.job.arch == 'x86_64' }}
         run: |
+          if (-not (Get-Command flutter -ErrorAction SilentlyContinue)) {
+            Write-Host "Flutter not in PATH, cloning Flutter 3.24.5..."
+            $flutterRoot = "D:\flutter-x64"
+            if (Test-Path $flutterRoot) { Remove-Item -Recurse -Force $flutterRoot }
+            git clone --depth 1 -b ${{ env.FLUTTER_VERSION }} https://github.com/flutter/flutter.git $flutterRoot
+            "$flutterRoot\bin" | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+            $env:PATH = "$flutterRoot\bin;$env:PATH"
+            & "$flutterRoot\bin\flutter.bat" --version
+          }
           flutter doctor -v
           flutter precache --windows
           Invoke-WebRequest -Uri https://github.com/rustdesk/engine/releases/download/main/windows-x64-release.zip -OutFile windows-x64-release.zip
