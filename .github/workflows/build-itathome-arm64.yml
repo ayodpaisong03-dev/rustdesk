@@ -41,7 +41,6 @@ jobs:
       fail-fast: false
       matrix:
         job:
-          - { target: windows-2022, platform: x64 }
           - { target: windows-11-arm, platform: ARM64 }
     with:
       upload-artifact: true
@@ -58,14 +57,6 @@ jobs:
       fail-fast: false
       matrix:
         job:
-          - {
-              target: x86_64-pc-windows-msvc,
-              os: windows-2022,
-              arch: x86_64,
-              flutter-arch: x64,
-              vcpkg-triplet: x64-windows-static,
-              build-args: "--vram",
-            }
           - {
               target: aarch64-pc-windows-msvc,
               os: windows-11-arm,
@@ -166,6 +157,14 @@ jobs:
           $flutterRoot = "${{ steps.flutter.outputs['CACHE-PATH'] }}"
           Write-Host "PROCESSOR_ARCHITECTURE=$env:PROCESSOR_ARCHITECTURE"
           Write-Host "Flutter root: $flutterRoot"
+          if (-not (Test-Path "$flutterRoot\bin\internal\update_dart_sdk.ps1")) {
+            Write-Host "Toolcache Flutter missing update_dart_sdk.ps1, cloning Flutter 3.44.9..."
+            $flutterRoot = "D:\flutter-arm64"
+            if (Test-Path $flutterRoot) { Remove-Item -Recurse -Force $flutterRoot }
+            git clone --depth 1 -b ${{ env.FLUTTER_WINDOWS_ARM_VERSION }} https://github.com/flutter/flutter.git $flutterRoot
+            "$flutterRoot\bin" | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+            $env:PATH = "$flutterRoot\bin;$env:PATH"
+          }
           Remove-Item -Force "$flutterRoot\bin\cache\engine-dart-sdk.stamp" -ErrorAction SilentlyContinue
           & "$flutterRoot\bin\internal\update_dart_sdk.ps1"
           # Confirm the Dart we ended up with is arm64 ("on windows_arm64"); fail loudly if not.
